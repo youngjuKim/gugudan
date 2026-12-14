@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gugudans-cache-v1.0.0'; // 버전을 v1에서 v2로 올렸습니다. 수정할 때마다 이 숫자를 올리세요.
+const CACHE_NAME = 'gugudans-cache-v1.0.1'; // 버전을 v1에서 v2로 올렸습니다. 수정할 때마다 이 숫자를 올리세요.
 const ASSETS = [
   './',
   './index.html',
