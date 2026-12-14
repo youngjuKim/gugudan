@@ -44,11 +44,12 @@
             border-radius: 20px;
             box-shadow: 0 10px 25px rgba(0,0,0,0.1);
             text-align: center;
+            max-height: 90vh;
+            overflow-y: auto;
         }
         .hidden { display: none !important; }
         h1 { color: var(--primary); margin-bottom: 20px; }
         
-        /* 버튼 스타일 */
         .menu-btn {
             display: block;
             width: 100%;
@@ -64,10 +65,9 @@
         }
         .menu-btn:active { transform: scale(0.98); }
 
-        /* 게임 화면 */
         #question { font-size: 48px; font-weight: bold; margin: 20px 0; }
         #answer-input {
-            width: 100px;
+            width: 120px;
             font-size: 32px;
             text-align: center;
             padding: 10px;
@@ -92,17 +92,36 @@
         .feedback { font-size: 20px; font-weight: bold; height: 30px; margin-bottom: 10px; }
         .wrong-bg { background-color: var(--wrong) !important; }
 
-        /* 랭킹 표 */
-        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
-        th, td { padding: 8px; border-bottom: 1px solid #ddd; font-size: 14px; }
+        /* 랭킹 표 스타일 수정 */
+        .rank-section { margin-bottom: 30px; }
+        .rank-title {
+            background: var(--secondary);
+            color: white;
+            padding: 8px;
+            border-radius: 8px;
+            font-weight: bold;
+            margin-bottom: 10px;
+            display: block;
+        }
+        table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+        th, td { padding: 10px 5px; border-bottom: 1px solid #ddd; font-size: 14px; }
+        th { background: #f9f9f9; color: #666; }
 
-        /* 설정 창 */
         .setting-item { display: flex; justify-content: space-between; align-items: center; margin: 15px 0; }
+        .name-input-box { margin-bottom: 20px; }
+        .name-input-box input {
+            padding: 10px;
+            font-size: 16px;
+            border-radius: 8px;
+            border: 1px solid #ddd;
+            width: 70%;
+            text-align: center;
+        }
     </style>
 </head>
 <body>
 
-    <div id="version">v1.0.0</div>
+    <div id="version">v1.1.0</div>
 
     <div class="container">
         <!-- 메인 메뉴 -->
@@ -149,22 +168,30 @@
 
         <!-- 랭킹 화면 -->
         <div id="screen-ranking" class="hidden">
-            <h2>TOP 10 랭킹</h2>
-            <div style="display:flex; gap:5px; margin-bottom:10px;">
-                <button class="menu-btn" style="padding:5px" onclick="renderRanking('basic')">기본</button>
-                <button class="menu-btn" style="padding:5px" onclick="renderRanking('pro')">고수</button>
+            <h2>🏆 명예의 전당</h2>
+            <div style="overflow-y: auto; max-height: 400px;">
+                <div class="rank-section">
+                    <span class="rank-title">기본 모드 TOP 10</span>
+                    <table id="rank-basic">
+                        <thead><tr><th>순위</th><th>이름</th><th>날짜</th><th>시간</th></tr></thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+                <div class="rank-section">
+                    <span class="rank-title">고수 모드 TOP 10</span>
+                    <table id="rank-pro">
+                        <thead><tr><th>순위</th><th>이름</th><th>날짜</th><th>시간</th></tr></thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
             </div>
-            <table id="rank-table">
-                <thead><tr><th>순위</th><th>날짜</th><th>시간</th></tr></thead>
-                <tbody></tbody>
-            </table>
             <button class="menu-btn" style="background:#aaa" onclick="showScreen('screen-main')">돌아가기</button>
         </div>
     </div>
 
     <script>
-        let currentMode = 0; // 1: 기본, 2: 고수, 3: 랜덤
-        let currentRange = 'basic'; // 'basic' or 'pro'
+        let currentMode = 0; 
+        let currentRange = 'basic'; 
         let qList = [];
         let qIdx = 0;
         let timer = null;
@@ -178,18 +205,27 @@
             if(id === 'screen-main') {
                 document.getElementById('answer-input').blur();
             }
+            if(id === 'screen-ranking') {
+                renderAllRankings();
+            }
         }
 
         function updateTimeLimit() {
             timeLimit = parseInt(document.getElementById('setting-time').value);
         }
 
-        // 게임 시작 로직
+        function formatTime(seconds) {
+            const s = parseFloat(seconds);
+            if (s < 60) return s.toFixed(2) + "초";
+            const m = Math.floor(s / 60);
+            const sec = (s % 60).toFixed(2);
+            return `${m}분 ${sec}초`;
+        }
+
         function startGame(mode) {
             currentMode = mode;
             qIdx = 0;
             qList = [];
-            
             if(mode === 1) {
                 currentRange = 'basic';
                 for(let d=2; d<=9; d++) for(let n=1; n<=9; n++) qList.push({q: `${d} x ${n}`, a: d*n});
@@ -197,7 +233,6 @@
                 currentRange = 'pro';
                 for(let d=11; d<=13; d++) for(let n=1; n<=9; n++) qList.push({q: `${d} x ${n}`, a: d*n});
             }
-            
             showScreen('screen-game');
             nextQuestion();
         }
@@ -206,15 +241,14 @@
             currentMode = 3;
             qIdx = 0;
             qList = [];
-            let range = includePro ? 'pro' : 'basic';
-            currentRange = range;
+            currentRange = includePro ? 'pro' : 'basic';
 
             let maxD = includePro ? 13 : 9;
             let minD = 2;
 
             for(let i=0; i<10; i++) {
                 let d = Math.floor(Math.random() * (maxD - minD + 1)) + minD;
-                if(d === 10) d = 11; // 10단 제외
+                if(d === 10) d = 11; 
                 let n = Math.floor(Math.random() * 9) + 1;
                 qList.push({q: `${d} x ${n}`, a: d*n});
             }
@@ -229,7 +263,6 @@
                 endGame();
                 return;
             }
-
             isProcessing = false;
             document.getElementById('q-count').innerText = qIdx + 1;
             document.getElementById('question').innerText = qList[qIdx].q + " = ?";
@@ -237,7 +270,6 @@
             document.getElementById('answer-input').value = "";
             document.getElementById('answer-input').focus();
             document.body.classList.remove('wrong-bg');
-
             startTimer();
         }
 
@@ -246,15 +278,11 @@
             const fill = document.getElementById('timer-fill');
             fill.style.transition = 'none';
             fill.style.width = '100%';
-            
             setTimeout(() => {
                 fill.style.transition = `width ${timeLimit}ms linear`;
                 fill.style.width = '0%';
             }, 10);
-
-            timer = setTimeout(() => {
-                processAnswer(false, true);
-            }, timeLimit);
+            timer = setTimeout(() => { processAnswer(false, true); }, timeLimit);
         }
 
         function processAnswer(isCorrect, isTimeout = false) {
@@ -280,7 +308,6 @@
             }, 1500);
         }
 
-        // 입력 이벤트
         document.getElementById('answer-input').oninput = function() {
             if(isProcessing) return;
             if(parseInt(this.value) === qList[qIdx].a) {
@@ -293,22 +320,25 @@
             const totalTime = (endTime - startTime) / 1000;
             
             if(currentMode === 3) {
-                saveRanking(currentRange, totalTime);
-                alert(`모든 문제를 맞췄습니다!\n소요시간: ${totalTime.toFixed(2)}초`);
+                const userName = prompt("축하합니다! 10문제를 모두 맞췄습니다.\n랭킹에 기록할 이름을 입력하세요:", "무명");
+                if(userName) {
+                    saveRanking(currentRange, userName, totalTime);
+                }
+                alert(`소요시간: ${formatTime(totalTime)}`);
             } else {
                 alert("학습을 완료했습니다!");
             }
             showScreen('screen-main');
         }
 
-        // 랭킹 시스템
-        function saveRanking(range, time) {
+        function saveRanking(range, name, time) {
             let ranks = JSON.parse(localStorage.getItem('gugudan_ranks') || '{}');
             if(!ranks[range]) ranks[range] = [];
             
             ranks[range].push({
+                name: name,
                 date: new Date().toLocaleDateString(),
-                time: time.toFixed(2)
+                time: time
             });
             
             ranks[range].sort((a, b) => a.time - b.time);
@@ -316,16 +346,17 @@
             localStorage.setItem('gugudan_ranks', JSON.stringify(ranks));
         }
 
-        function renderRanking(range) {
+        function renderAllRankings() {
             const ranks = JSON.parse(localStorage.getItem('gugudan_ranks') || '{}');
-            const data = ranks[range] || [];
-            const tbody = document.querySelector('#rank-table tbody');
-            tbody.innerHTML = "";
-
-            data.forEach((item, idx) => {
-                tbody.innerHTML += `<tr><td>${idx+1}</td><td>${item.date}</td><td>${item.time}s</td></tr>`;
+            
+            ['basic', 'pro'].forEach(range => {
+                const data = ranks[range] || [];
+                const tbody = document.querySelector(`#rank-${range} tbody`);
+                tbody.innerHTML = "";
+                data.forEach((item, idx) => {
+                    tbody.innerHTML += `<tr><td>${idx+1}</td><td>${item.name}</td><td>${item.date}</td><td>${formatTime(item.time)}</td></tr>`;
+                });
             });
-            showScreen('screen-ranking');
         }
 
         function resetRanking() {
@@ -335,11 +366,9 @@
             }
         }
 
-        // 초기 설정
         updateTimeLimit();
         showScreen('screen-main');
 
-        // 서비스워커 등록
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
                 navigator.serviceWorker.register('sw.js');
